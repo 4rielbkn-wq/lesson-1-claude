@@ -3,267 +3,512 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ariel</title>
+  <title>Hot Takes Wall</title>
   <style>
-    * {
+    *, *::before, *::after {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
 
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111;
+      --surface2: #181818;
+      --border: #1e1e1e;
+      --border-hover: #2e2e2e;
+      --text: #f0f0f0;
+      --muted: #555;
+      --accent: #ff4500;
+      --accent-dim: rgba(255, 69, 0, 0.12);
+      --accent-border: rgba(255, 69, 0, 0.3);
+    }
+
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #0f0f0f;
-      color: #f0f0f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
     }
 
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 24px 48px;
-      border-bottom: 1px solid #222;
+      padding: 40px 24px 28px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
     }
 
-    header .logo {
-      font-size: 1.4rem;
+    header h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; letter-spacing: -1px; }
+    header p   { color: var(--muted); margin-top: 8px; font-size: 0.95rem; }
+
+    .live-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    .container { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+
+    /* ── Form ── */
+    .form-section { padding: 32px 0 28px; }
+
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+
+    .form-card label {
+      display: block;
+      font-size: 0.75rem;
       font-weight: 700;
+      text-transform: uppercase;
       letter-spacing: 2px;
-      color: #fff;
+      color: var(--muted);
+      margin-bottom: 18px;
     }
 
-    nav a {
-      color: #aaa;
-      text-decoration: none;
-      margin-left: 32px;
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      resize: none;
+      height: 88px;
+      outline: none;
+      transition: border-color 0.18s;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .char-row { display: flex; justify-content: flex-end; margin-top: 6px; margin-bottom: 14px; }
+
+    .char-count { font-size: 0.78rem; color: var(--muted); transition: color 0.15s; }
+    .char-count.warn { color: #f59e0b; }
+    .char-count.over { color: #ef4444; }
+
+    .form-bottom { display: flex; gap: 10px; align-items: center; }
+
+    .tag-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
       font-size: 0.9rem;
-      letter-spacing: 1px;
-      transition: color 0.2s;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.18s;
+      width: 160px;
+      flex-shrink: 0;
     }
 
-    nav a:hover {
-      color: #fff;
-    }
+    .tag-input:focus { border-color: var(--accent); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
 
-    .hero {
+    .submit-btn {
       flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: opacity 0.18s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .submit-btn:hover   { opacity: 0.85; }
+    .submit-btn:active  { transform: scale(0.97); }
+    .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Wall ── */
+    .wall-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+
+    .wall-header h2 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+
+    .wall-count { font-size: 0.78rem; color: var(--muted); }
+    .wall { padding-bottom: 60px; }
+
+    .takes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+      gap: 14px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 70px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 2.8rem; margin-bottom: 10px; }
+
+    .loading-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 70px 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* ── Card ── */
+    .take-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 18px 14px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 80px 24px;
+      gap: 12px;
+      animation: pop 0.22s ease;
+      transition: border-color 0.18s, box-shadow 0.18s;
     }
 
-    .hero .greeting {
-      font-size: 1rem;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: #888;
-      margin-bottom: 16px;
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    .hero h1 {
-      font-size: clamp(3rem, 10vw, 7rem);
-      font-weight: 800;
-      letter-spacing: -2px;
-      background: linear-gradient(135deg, #fff 30%, #888);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      line-height: 1;
-      margin-bottom: 24px;
+    .take-card:hover {
+      border-color: var(--border-hover);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.5);
     }
 
-    .hero p {
-      font-size: 1.1rem;
-      color: #888;
-      max-width: 480px;
-      line-height: 1.7;
-      margin-bottom: 48px;
-    }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 
-    .cta-group {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .btn {
-      padding: 14px 32px;
-      border-radius: 6px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-decoration: none;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-primary {
-      background: #fff;
-      color: #0f0f0f;
-      border: 2px solid #fff;
-    }
-
-    .btn-primary:hover {
-      background: transparent;
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: transparent;
-      color: #fff;
-      border: 2px solid #333;
-    }
-
-    .btn-secondary:hover {
-      border-color: #fff;
-    }
-
-    .section {
-      padding: 80px 48px;
-      max-width: 960px;
-      margin: 0 auto;
-      width: 100%;
-    }
-
-    .section h2 {
-      font-size: 1.8rem;
+    .tag-badge {
+      font-size: 0.68rem;
       font-weight: 700;
-      margin-bottom: 40px;
-      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      flex-shrink: 0;
     }
 
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 24px;
-    }
+    .card-time { font-size: 0.72rem; color: var(--muted); flex-shrink: 0; margin-left: auto; }
+    .take-text { font-size: 0.97rem; line-height: 1.6; color: #d8d8d8; }
 
-    .card {
-      background: #161616;
-      border: 1px solid #222;
-      border-radius: 12px;
-      padding: 28px;
-      transition: border-color 0.2s;
-    }
+    .reactions { display: flex; gap: 7px; }
 
-    .card:hover {
-      border-color: #444;
-    }
-
-    .card .icon {
-      font-size: 1.8rem;
-      margin-bottom: 16px;
-    }
-
-    .card h3 {
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin-bottom: 10px;
-      color: #fff;
-    }
-
-    .card p {
-      font-size: 0.9rem;
-      color: #888;
-      line-height: 1.6;
-    }
-
-    .socials {
+    .reaction-btn {
       display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .social-link {
-      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px 20px;
-      border: 1px solid #222;
+      justify-content: center;
+      gap: 5px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      color: #aaa;
-      text-decoration: none;
-      font-size: 0.9rem;
-      transition: all 0.2s;
+      padding: 7px 0;
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-family: inherit;
+      transition: all 0.15s;
+      flex: 1;
+      user-select: none;
     }
 
-    .social-link:hover {
-      border-color: #555;
-      color: #fff;
-    }
+    .reaction-btn:active { transform: scale(0.92); }
+    .reaction-btn:disabled { cursor: default; opacity: 0.6; }
 
-    footer {
-      text-align: center;
-      padding: 32px;
-      border-top: 1px solid #222;
-      color: #555;
+    .reaction-btn.agree:hover,    .reaction-btn.agree.lit    { border-color: #22c55e; color: #22c55e; background: rgba(34,197,94,.09); }
+    .reaction-btn.disagree:hover, .reaction-btn.disagree.lit { border-color: #ef4444; color: #ef4444; background: rgba(239,68,68,.09); }
+    .reaction-btn.spicy:hover,    .reaction-btn.spicy.lit    { border-color: #f97316; color: #f97316; background: rgba(249,115,22,.09); }
+
+    .r-emoji { font-size: 0.95rem; }
+    .r-count { font-weight: 700; min-width: 14px; text-align: center; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a1a1a;
+      border: 1px solid #333;
+      color: #ddd;
+      padding: 10px 20px;
+      border-radius: 8px;
       font-size: 0.85rem;
+      transition: transform 0.25s ease;
+      z-index: 999;
+      white-space: nowrap;
     }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="logo">ARIEL</div>
-    <nav>
-      <a href="#about">About</a>
-      <a href="#work">Work</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
+<header>
+  <div class="container">
+    <h1>🔥 Hot Takes Wall</h1>
+    <p><span class="live-dot"></span>Live — drop your spiciest opinions.</p>
+  </div>
+</header>
 
-  <section class="hero">
-    <span class="greeting">Welcome</span>
-    <h1>Ariel</h1>
-    <p>Building things that matter. Passionate about design, technology, and creating meaningful experiences.</p>
-    <div class="cta-group">
-      <a href="#work" class="btn btn-primary">See My Work</a>
-      <a href="#contact" class="btn btn-secondary">Get In Touch</a>
-    </div>
-  </section>
-
-  <section class="section" id="about">
-    <h2>What I Do</h2>
-    <div class="cards">
-      <div class="card">
-        <div class="icon">&#128187;</div>
-        <h3>Development</h3>
-        <p>Building clean, efficient, and scalable solutions with modern tools and best practices.</p>
+<main class="container">
+  <section class="form-section">
+    <div class="form-card">
+      <label>Drop a Take</label>
+      <textarea id="takeInput" maxlength="120" placeholder="Your hot take… (max 120 chars)"></textarea>
+      <div class="char-row">
+        <span class="char-count" id="charCount">0 / 120</span>
       </div>
-      <div class="card">
-        <div class="icon">&#127912;</div>
-        <h3>Design</h3>
-        <p>Crafting intuitive and visually compelling interfaces that users love to interact with.</p>
-      </div>
-      <div class="card">
-        <div class="icon">&#128161;</div>
-        <h3>Ideas</h3>
-        <p>Turning creative concepts into real-world products that solve genuine problems.</p>
+      <div class="form-bottom">
+        <input class="tag-input" id="tagInput" type="text" placeholder="#topic" maxlength="20" />
+        <button class="submit-btn" id="submitBtn">Post Take 🔥</button>
       </div>
     </div>
   </section>
 
-  <section class="section" id="contact">
-    <h2>Connect</h2>
-    <div class="socials">
-      <a href="mailto:4rielbkn@gmail.com" class="social-link">&#9993; Email</a>
-      <a href="https://github.com/4rielbkn-wq" target="_blank" class="social-link">&#128279; GitHub</a>
-      <a href="#" class="social-link">&#128100; LinkedIn</a>
-      <a href="https://www.snapchat.com/add/l4rielbkn" target="_blank" class="social-link">&#128247; Snapchat</a>
-      <a href="#" class="social-link">&#120143; Twitter / X</a>
+  <section class="wall">
+    <div class="wall-header">
+      <h2>The Wall</h2>
+      <span class="wall-count" id="wallCount"></span>
+    </div>
+    <div class="takes-grid" id="takesGrid">
+      <div class="loading-state">Loading takes…</div>
     </div>
   </section>
+</main>
 
-  <footer>
-    &copy; 2026 Ariel. All rights reserved.
-  </footer>
+<div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  if (typeof supabase === 'undefined') {
+    document.getElementById('takesGrid').innerHTML =
+      `<div class="empty-state" style="color:#ef4444"><p>⚠️ Supabase library failed to load. Check your internet connection and refresh.</p></div>`;
+    throw new Error('Supabase CDN not loaded');
+  }
+
+  const { createClient } = supabase;
+  const db = createClient(
+    'https://hspuzymglrarsfzllpkm.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzcHV6eW1nbHJhcnNmemxscGttIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyODQ4OTUsImV4cCI6MjA5Njg2MDg5NX0.wA7IkQCOdHdZYZVBNYA5UPJM4qOLHL3GmjIo3NtgkOc'
+  );
+
+  // ── Helpers ──
+  function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function relativeTime(iso) {
+    const s = Math.floor((Date.now() - new Date(iso)) / 1000);
+    if (s < 60)    return 'just now';
+    if (s < 3600)  return `${Math.floor(s / 60)}m ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+    return `${Math.floor(s / 86400)}d ago`;
+  }
+
+  function cleanTag(raw) {
+    const t = raw.trim().replace(/^#+/, '');
+    return t || null;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  // ── Render ──
+  function cardHTML(take) {
+    const tagHTML = take.tag
+      ? `<span class="tag-badge">${esc(take.tag)}</span>`
+      : `<span></span>`;
+    return `
+      <article class="take-card" data-id="${take.id}">
+        <div class="card-top">
+          ${tagHTML}
+          <span class="card-time">${relativeTime(take.created_at)}</span>
+        </div>
+        <p class="take-text">${esc(take.text)}</p>
+        <div class="reactions">
+          <button class="reaction-btn agree"     data-r="agree">    <span class="r-emoji">👍</span><span class="r-count">${take.agree_count}</span></button>
+          <button class="reaction-btn disagree"  data-r="disagree"> <span class="r-emoji">👎</span><span class="r-count">${take.disagree_count}</span></button>
+          <button class="reaction-btn spicy"     data-r="spicy">    <span class="r-emoji">🌶️</span><span class="r-count">${take.spicy_count}</span></button>
+        </div>
+      </article>`;
+  }
+
+  let takes = [];
+
+  function renderAll() {
+    const grid = document.getElementById('takesGrid');
+    const count = document.getElementById('wallCount');
+    count.textContent = takes.length ? `${takes.length} take${takes.length !== 1 ? 's' : ''}` : '';
+    grid.innerHTML = takes.length
+      ? takes.map(cardHTML).join('')
+      : `<div class="empty-state"><div class="empty-icon">🔥</div><p>No takes yet. Be the first.</p></div>`;
+  }
+
+  function prependTake(take) {
+    takes.unshift(take);
+    const grid = document.getElementById('takesGrid');
+    // remove empty state if present
+    const empty = grid.querySelector('.empty-state, .loading-state');
+    if (empty) empty.remove();
+    grid.insertAdjacentHTML('afterbegin', cardHTML(take));
+    document.getElementById('wallCount').textContent = `${takes.length} take${takes.length !== 1 ? 's' : ''}`;
+  }
+
+  function updateCardCounts(id, field, value) {
+    const card = document.querySelector(`.take-card[data-id="${id}"]`);
+    if (!card) return;
+    const reaction = field.replace('_count', '');
+    const btn = card.querySelector(`.reaction-btn.${reaction} .r-count`);
+    if (btn) btn.textContent = value;
+    const take = takes.find(t => t.id === id);
+    if (take) take[field] = value;
+  }
+
+  // ── Load ──
+  async function init() {
+    const grid = document.getElementById('takesGrid');
+
+    let data, error;
+    try {
+      ({ data, error } = await db
+        .from('takes')
+        .select('*')
+        .order('created_at', { ascending: false }));
+    } catch (e) {
+      grid.innerHTML = `<div class="empty-state" style="color:#ef4444"><p>⚠️ Network error: ${e.message}</p></div>`;
+      return;
+    }
+
+    if (error) {
+      grid.innerHTML = `<div class="empty-state" style="color:#ef4444"><p>⚠️ Supabase error: ${error.message}</p></div>`;
+      console.error(error);
+      return;
+    }
+
+    takes = data || [];
+    renderAll();
+    subscribeRealtime();
+  }
+
+  // ── Realtime ──
+  function subscribeRealtime() {
+    db.channel('takes-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'takes' }, ({ new: take }) => {
+        if (!takes.find(t => t.id === take.id)) prependTake(take);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'takes' }, ({ new: take }) => {
+        updateCardCounts(take.id, 'agree_count',    take.agree_count);
+        updateCardCounts(take.id, 'disagree_count', take.disagree_count);
+        updateCardCounts(take.id, 'spicy_count',    take.spicy_count);
+      })
+      .subscribe();
+  }
+
+  // ── Submit ──
+  document.getElementById('submitBtn').addEventListener('click', async () => {
+    const text = document.getElementById('takeInput').value.trim();
+    if (!text) return;
+    const tag = cleanTag(document.getElementById('tagInput').value);
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Posting…';
+
+    const { data, error } = await db
+      .from('takes')
+      .insert({ text, tag })
+      .select()
+      .single();
+
+    btn.disabled = false;
+    btn.textContent = 'Post Take 🔥';
+
+    if (error) { showToast(`Failed to post: ${error.message}`); console.error(error); return; }
+
+    document.getElementById('takeInput').value = '';
+    document.getElementById('tagInput').value  = '';
+    document.getElementById('charCount').textContent = '0 / 120';
+    document.getElementById('charCount').className   = 'char-count';
+    // realtime INSERT will render it; skip duplicate if it arrives fast
+    if (!takes.find(t => t.id === data.id)) prependTake(data);
+  });
+
+  // Ctrl/Cmd+Enter to submit
+  document.getElementById('takeInput').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') document.getElementById('submitBtn').click();
+  });
+
+  // ── Char counter ──
+  document.getElementById('takeInput').addEventListener('input', function () {
+    const n  = this.value.length;
+    const el = document.getElementById('charCount');
+    el.textContent = `${n} / 120`;
+    el.className   = 'char-count' + (n >= 120 ? ' over' : n >= 90 ? ' warn' : '');
+  });
+
+  // ── Reactions (delegation) ──
+  document.getElementById('takesGrid').addEventListener('click', async e => {
+    const btn = e.target.closest('.reaction-btn');
+    if (!btn || btn.disabled) return;
+
+    const card = btn.closest('.take-card');
+    const id   = card.dataset.id;
+    const r    = btn.dataset.r;
+
+    // optimistic update
+    const countEl = btn.querySelector('.r-count');
+    const prev    = parseInt(countEl.textContent, 10);
+    countEl.textContent = prev + 1;
+    btn.classList.add('lit');
+    setTimeout(() => btn.classList.remove('lit'), 320);
+
+    const { error } = await db.rpc('increment_reaction', { take_id: id, reaction: r });
+    if (error) {
+      countEl.textContent = prev; // roll back
+      console.error(error);
+    }
+  });
+
+  // ── Refresh timestamps every minute ──
+  setInterval(() => {
+    document.querySelectorAll('.take-card').forEach(card => {
+      const id   = card.dataset.id;
+      const take = takes.find(t => t.id === id);
+      if (take) card.querySelector('.card-time').textContent = relativeTime(take.created_at);
+    });
+  }, 60000);
+
+  init();
+</script>
 </body>
 </html>
